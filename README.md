@@ -1,29 +1,43 @@
-Working in a command line environment is recommended for ease of use with git and dvc. If on Windows, WSL1 or 2 is recommended.
+# Deploying a Machine Learning Model with FastAPI
 
-# Environment Set up (pip or conda)
-* Option 1: use the supplied file `environment.yml` to create a new environment with conda
-* Option 2: use the supplied file `requirements.txt` to create a new environment with pip
-    
-## Repositories
-* Create a directory for the project and initialize git.
-    * As you work on the code, continually commit changes. Trained models you want to use in production must be committed to GitHub.
-* Connect your local git repo to GitHub.
-* Setup GitHub Actions on your repo. You can use one of the pre-made GitHub Actions if at a minimum it runs pytest and flake8 on push and requires both to pass without error.
-    * Make sure you set up the GitHub Action to have the same version of Python as you used in development.
+GitHub repository: https://github.com/NikolasHufft/Deploying-a-Scalable-ML-Pipeline-with-FastAPI
 
-# Data
-* Download census.csv and commit it to dvc.
-* This data is messy, try to open it in pandas and see what you get.
-* To clean it, use your favorite text editor to remove all spaces.
+This project trains a classifier on the 1994 US Census Income data to predict whether a
+person earns more than $50K a year. It then serves the model with a FastAPI app.
 
-# Model
-* Using the starter code, write a machine learning model that trains on the clean data and saves the model. Complete any function that has been started.
-* Write unit tests for at least 3 functions in the model code.
-* Write a function that outputs the performance of the model on slices of the data.
-    * Suggestion: for simplicity, the function can just output the performance on slices of just the categorical features.
-* Write a model card using the provided template.
+## Files
+* `train_model.py` trains the model, saves it to `model/` and writes `slice_output.txt`.
+* `ml/` has the data processing and model functions.
+* `main.py` is the FastAPI app. `GET /` returns a greeting and `POST /data/` returns a prediction.
+* `local_api.py` sends one GET and one POST request to the running API.
+* `test_ml.py` has the unit tests.
+* `model_card.md` describes the model, its data, its metrics and its limits.
+* `screenshots/` has the CI, unit test and local API screenshots.
 
-# API Creation
-*  Create a RESTful API using FastAPI this must implement:
-    * GET on the root giving a welcome message.
-    * POST that does model inference.
+## Setup
+Use Python 3.10, the version the CI uses.
+
+```
+python -m venv fastapi
+fastapi\Scripts\activate        # on Mac/Linux: source fastapi/bin/activate
+pip install -r requirements.txt
+```
+
+You can also create a conda environment with `conda env create -f environment.yml`.
+
+## Run
+```
+python train_model.py           # train the model and write slice_output.txt
+pytest test_ml.py -v            # run the unit tests
+flake8                          # check the code style
+uvicorn main:app --reload       # start the API
+python local_api.py             # in a second terminal, call the API
+```
+
+## Results
+On the test set the model has a precision of 0.7861, a recall of 0.6703 and an F1 score of
+0.7236. Metrics for every category value are in `slice_output.txt`.
+
+## CI
+A GitHub Action runs flake8 and pytest on every push to `main` or `master`
+(`.github/workflows/manual.yml`).
